@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기획서 - MOVIE ARCHIVE</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #e9e9e9; color: #111; padding: 40px 16px; line-height: 1.7; word-break: keep-all; overflow-wrap: break-word;
+    font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Helvetica Neue", Arial, sans-serif; font-size: 15px; }
+  .paper { max-width: 960px; min-height: 1200px; margin: 0 auto; padding: 64px 56px; background: #fff; border: 1px solid #ccc; }
+  header { padding-bottom: 20px; margin-bottom: 40px; border-bottom: 2px solid #111; }
+  .label { display: inline-block; padding: 2px 12px; border: 1px solid #111; font-size: 14px; font-weight: 700; }
+  h1 { margin: 14px 0 4px; font-size: 28px; line-height: 1.3; }
+  h2 { margin-bottom: 14px; font-size: 20px; }
+  section + section { margin-top: 48px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { padding: 12px 14px; border: 1px solid #999; text-align: left; vertical-align: top; }
+  th { background: #f4f4f4; font-weight: 700; }
+  col.item { width: 22%; }
+  td li { margin-left: 18px; }
+  @media (max-width: 640px) {
+    body { padding: 0; font-size: 14px; }
+    .paper { padding: 32px 16px; border: 0; }
+    th, td { padding: 8px; }
+  }
+  @media print { body { background: #fff; padding: 0; } .paper { border: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="paper">
+  <header>
+    <p class="label">기획서</p>
+    <h1>MOVIE ARCHIVE</h1>
+    <p>작성일: 2026년 12월 23일</p>
+  </header>
+
+  <section>
+    <h2>1. 나에 대해</h2>
+    <table>
+      <colgroup><col class="item"><col></colgroup>
+      <thead>
+        <tr><th scope="col">항목</th><th scope="col">내용</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">좋아하는 것</th>
+          <td>영화. 스토리라인과 연출, 미장센을 보는 것을 좋아한다. 잠깐 영화 속 세계에 빠져들어 현실에서 벗어날 수 있다는 점이 가장 큰 매력이다.</td>
+        </tr>
+        <tr>
+          <th scope="row">해 보고 싶은 일</th>
+          <td><ul><li>아이디어를 인터랙티브 웹으로 구현하기</li><li>웹을 활용한 편집 디자인, 그래픽 디자인</li><li>언젠가 영화 제작에 참여하기</li></ul></td>
+        </tr>
+        <tr>
+          <th scope="row">보여주고 싶은 나</th>
+          <td>머릿속의 생각을 멋있게, 이성적으로 시각화하는 디자이너.</td>
+        </tr>
+        <tr>
+          <th scope="row">넣어 보고 싶은 기능</th>
+          <td>
+            <p>좌우·상하로만 움직이지 않는 입체적인 움직임. 공간감이 느껴지면서도 텍스트가 짜임새 있게 배치된 화면.</p>
+            <ol>
+              <li><strong>들어가기:</strong> 제목을 누르면 카메라가 줌인하듯 포스터 공간 안으로 들어간다.</li>
+              <li><strong>비켜나기:</strong> 포스터가 흩어져 있을 때 마우스가 다가가면 주변 포스터가 밀려나며 길이 열린다.</li>
+              <li><strong>정렬과 컬러:</strong> 흑백 포스터가 가지런히 정렬되면서 컬러로 드러난다. 스크롤하면 한 편씩 볼 수 있다.</li>
+              <li><strong>앞으로 나오기:</strong> 정렬된 뒤 마우스를 올린 포스터만 한 걸음 앞으로 나온다.</li>
+              <li><strong>상세 화면으로 확대:</strong> 포스터를 누르면 포스터가 커지면서 정돈된 상세 화면으로 바뀐다.</li>
+              <li><strong>상세 화면 위쪽:</strong> 영화 제목, 기본 정보, 내 평점이 있고 배경에서 주요 장면 이미지가 슬라이드로 계속 넘어간다.</li>
+              <li><strong>상세 화면 아래쪽:</strong> 스크롤하면 영화에 대한 내 생각과 감상평이 이어진다.</li>
+            </ol>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">닮고 싶은 사이트</th>
+          <td><ul><li>옥이랑: withok.kr/practice</li><li>100 프로젝트: ganada.kr/2026/100</li><li>2026 홍익시디 졸업전시: 2026.hongiksidi.com</li><li>장혁: hyuk.xyz</li></ul></td>
+        </tr>
+        <tr>
+          <th scope="row">고른 방향</th>
+          <td><strong>제목을 누르면 흑백 포스터가 흩어진 공간으로 들어가고, 포스터가 정렬되며 컬러로 드러나는 영화 아카이브.</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOVIE ARCHIVE</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #000; color: #fff; scrollbar-width: none; scroll-snap-type: y proximity; }
+  html::-webkit-scrollbar { display: none; }
+  body { font-family: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif; }
+  body.locked { overflow: hidden; height: 100vh; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 8px; }
+
+  /* 스크롤 길이를 만드는 투명한 칸 */
+  #track div { height: 80vh; scroll-snap-align: start; }
+  #track div:last-child { height: 100vh; }
+  body.locked #track { display: none; }
+
+  /* 입체 공간 */
+  #stage { position: fixed; inset: 0; overflow: hidden; perspective: 1000px; }
+  #world { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; }
+  .poster { position: absolute; overflow: hidden; background: #000; pointer-events: none; }
+  .poster svg, .poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #title {
+    position: absolute; white-space: nowrap; text-align: center;
+    font-size: min(17vw, 27vh); font-weight: 700; line-height: .95; letter-spacing: -.05em;
+  }
+  #title span { display: block; }
+
+  /* 화면에 고정된 글자: 국문은 왼쪽, 영문은 오른쪽 */
+  .fixed { position: fixed; left: 0; right: 0; padding: 24px 28px; display: flex; justify-content: space-between;
+    align-items: flex-end; gap: 24px; font-size: 15px; line-height: 1.45; transition: opacity .4s; pointer-events: none; }
+  .fixed > :last-child { text-align: right; }
+  .hidden { opacity: 0; visibility: hidden; }
+  #hint, #caption { bottom: 0; }
+  #top { top: 0; align-items: flex-start; }
+  #top button { pointer-events: auto; font-weight: 700; }
+  #caption h2 { font-size: clamp(20px, 3vw, 40px); line-height: 1.15; letter-spacing: -.03em; margin-bottom: 8px; }
+  #caption > div { flex: 1; min-width: 0; word-break: keep-all; }
+</style>
+</head>
+<body class="locked">
+
+<main id="stage">
+  <div id="world">
+    <button id="title" type="button" aria-label="MOVIE ARCHIVE 들어가기"><span>MOVIE</span><span>ARCHIVE</span></button>
+  </div>
+</main>
+
+<div id="hint" class="fixed"><p lang="ko">제목을 눌러 들어가기</p><p lang="en">Click the title to enter</p></div>
+<div id="top" class="fixed hidden"><button id="back" type="button" aria-label="MOVIE ARCHIVE 처음 화면으로">MOVIE ARCHIVE</button><p id="count"></p></div>
+<div id="caption" class="fixed hidden" aria-live="polite"><div id="ko" lang="ko"></div><div id="en" lang="en"></div></div>
+<div id="track"></div>
+
+<script>
+/* ── 영화 목록 ──
+   진짜 포스터를 넣을 때는 image: "images/dune.jpg" 처럼 한 줄 추가하면 돼.
+   art는 포스터가 없을 때 보이는 임시 그림이야. */
+const FILMS = [
+  { ko: "듄", en: "Dune", year: 2021, dirKo: "드니 빌뇌브", dirEn: "Denis Villeneuve", bg: "#d9772b", ink: "#2b1206",
+    art: '<circle cx="140" cy="95" r="38" fill="#ffd9a0"/><path d="M0 200Q70 130 200 190V300H0Z" fill="#a84a16"/><path d="M0 250Q110 180 200 235V300H0Z" fill="#6b2a0c"/>' },
+  { ko: "유 캔 씨 에브리씽", en: "You Can See Everything", year: 2026, dirKo: "네이선 필더, 랜스 오펜하임", dirEn: "Nathan Fielder, Lance Oppenheim", bg: "#f2d43d", ink: "#111",
+    art: '<path d="M15 170Q100 80 185 170Q100 260 15 170Z" fill="#fff"/><circle cx="100" cy="170" r="42" fill="#1c62d1"/><circle cx="100" cy="170" r="18" fill="#111"/>' },
+  { ko: "와일드 호스 나인", en: "Wild Horse Nine", year: 2026, dirKo: "마틴 맥도나", dirEn: "Martin McDonagh", bg: "#2f8f6b", ink: "#fff3d6",
+    art: '<circle cx="100" cy="145" r="50" fill="none" stroke="#fff3d6" stroke-width="26"/><path d="M150 145Q150 235 85 262" fill="none" stroke="#fff3d6" stroke-width="26"/>' },
+  { ko: "트레인스포팅", en: "Trainspotting", year: 1996, dirKo: "대니 보일", dirEn: "Danny Boyle", bg: "#ff5a00", ink: "#fff",
+    art: '<path d="M92 90L20 300M108 90L180 300" stroke="#fff" stroke-width="7"/><path d="M86 118H114M78 146H122M67 180H133M54 220H146M38 268H162" stroke="#111" stroke-width="8"/>' },
+  { ko: "가능한 사랑", en: "Possible Love", year: 2026, dirKo: "이창동", dirEn: "Lee Chang-dong", bg: "#f3c6cf", ink: "#7b1230",
+    art: '<circle cx="76" cy="175" r="54" fill="#d8315b"/><circle cx="124" cy="175" r="54" fill="#3f6fb5" fill-opacity=".8"/>' },
+  { ko: "드라이브 마이 카", en: "Drive My Car", year: 2021, dirKo: "하마구치 류스케", dirEn: "Ryusuke Hamaguchi", bg: "#9fc4cf", ink: "#17323b",
+    art: '<path d="M80 80H120L200 300H0Z" fill="#38474d"/><path d="M100 95V130M100 215V300" stroke="#fff" stroke-width="5" stroke-dasharray="18 14"/><path d="M80 158L88 142H112L120 158V186H80Z" fill="#d3202a"/><path d="M90 146H110L114 157H86Z" fill="#e8f3f6"/>' },
+  { ko: "문라이트", en: "Moonlight", year: 2016, dirKo: "배리 젠킨스", dirEn: "Barry Jenkins", bg: "#151a52", ink: "#cfe0ff",
+    art: '<path d="M0 80H67V300H0Z" fill="#1f7fa6"/><path d="M67 80H133V300H67Z" fill="#5b3fa8"/><path d="M133 80H200V300H133Z" fill="#2443b8"/><circle cx="100" cy="180" r="44" fill="#dfeaff"/>' },
+  { ko: "덩케르크", en: "Dunkirk", year: 2017, dirKo: "크리스토퍼 놀란", dirEn: "Christopher Nolan", bg: "#a9bcc4", ink: "#14262e",
+    art: '<path d="M0 165H200V240H0Z" fill="#3d6878"/><path d="M0 240H200V300H0Z" fill="#c9b48a"/><path d="M100 300V205" stroke="#14262e" stroke-width="7" stroke-dasharray="7 5"/><path d="M60 112L100 104L140 112L104 114L100 124L96 114Z" fill="#14262e"/>' },
+  { ko: "그래비티", en: "Gravity", year: 2013, dirKo: "알폰소 쿠아론", dirEn: "Alfonso Cuarón", bg: "#060b1c", ink: "#fff",
+    art: '<circle cx="100" cy="360" r="165" fill="#2f7fd6"/><circle cx="100" cy="374" r="165" fill="#174a94"/><path d="M128 132Q90 150 100 200" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="130" cy="129" r="7" fill="#fff"/>' },
+  { ko: "오디세이", en: "The Odyssey", year: 2026, dirKo: "크리스토퍼 놀란", dirEn: "Christopher Nolan", bg: "#b3261e", ink: "#ffe3b0",
+    art: '<path d="M98 95V205M104 100Q165 140 160 195H104Z" stroke="#ffe3b0" stroke-width="4" fill="#ffe3b0"/><path d="M45 208H165L145 236H65Z" fill="#3a0a0a"/><path d="M0 240Q25 222 50 240T100 240T150 240T200 240V300H0Z" fill="#123a5a"/>' }
+];
+
+/* ── 조절하는 숫자 ── */
+const DURATION = 7.5;      // 들어가는 장면 길이(초)
+const PERSPECTIVE = 1000;  // 작을수록 공간이 과장돼 보여
+const TRAVEL = 4000;       // 카메라가 안쪽으로 들어가는 거리
+const GAP_Z = 600;         // 정렬된 포스터 사이의 앞뒤 간격
+
+/* 흩어진 자리: [가로, 세로, 깊이, 기울기]. 가로·세로는 화면 중심이 0, 가장자리가 ±0.5 */
+const SCATTER = [
+  [-.36,-.20,-450,-9], [.37,.20,-650,8], [.17,-.34,-1100,5], [-.20,.33,-900,-6], [.41,-.24,-1500,12],
+  [-.42,.14,-1700,7], [-.10,-.30,-2100,-4], [.24,.30,-2300,-10], [-.28,-.06,-2700,9], [.28,-.05,-3000,-5]
+];
+const GHOSTS = [
+  [-.47,-.38,-1300,10], [.48,.40,-1200,-8], [.05,.38,-1900,6], [-.33,.40,-2400,-12], [.35,-.40,-2500,8],
+  [-.15,.16,-3100,5], [.14,.15,-3400,-7], [-.16,-.17,-3600,11], [.12,-.17,-2800,-9], [-.46,-.10,-3300,4],
+  [.46,.05,-3500,-6], [-.05,.24,-3800,8], [.33,.18,-3900,10], [-.30,.22,-3700,-8]
+];
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const mix = (a, b, k) => a + (b - a) * k;
+const ease = v => { v = clamp(v); return v * v * v * (v * (v * 6 - 15) + 10); };
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function makePoster(film) {
+  const el = document.createElement("div");
+  el.className = "poster";
+  el.setAttribute("aria-hidden", "true");
+  if (film.image) {
+    const img = new Image();
+    img.src = film.image; img.alt = "";
+    el.append(img);
+  } else {
+    const long = film.en.length > 13;
+    el.innerHTML = `<svg viewBox="0 0 200 300"><rect width="200" height="300" fill="${film.bg}"/>${film.art}
+      <text x="14" y="36" fill="${film.ink}" font-size="${long ? 15 : 24}" font-weight="700" letter-spacing="-.5">${film.en}</text>
+      <text x="14" y="55" fill="${film.ink}" font-size="11">${film.ko}</text></svg>`;
+  }
+  $("world").append(el);
+  return el;
+}
+
+const items = [
+  // 영화 10편은 카메라가 도착하는 깊은 곳에 흩어져 있어
+  ...FILMS.map((film, i) => {
+    const [x, y, z, tilt] = SCATTER[i % SCATTER.length];
+    return { el: makePoster(film), spot: [x, y, z * .7 - TRAVEL, tilt], i };
+  }),
+  // 들어가는 동안 옆으로 스쳐 지나가는 포스터들
+  ...[...SCATTER, ...GHOSTS].map((spot, g) => ({ el: makePoster(FILMS[(g * 3 + 4) % FILMS.length]), spot, ghost: true }))
+];
+FILMS.forEach(() => $("track").append(document.createElement("div")));
+
+let W, H, posterW;
+function resize() {
+  W = innerWidth; H = innerHeight;
+  posterW = Math.min(320, W * .58, H * .38);
+  for (const { el } of items) {
+    el.style.width = posterW + "px";
+    el.style.height = posterW * 1.5 + "px";
+    el.style.left = -posterW / 2 + "px";
+    el.style.top = -posterW * .75 + "px";
+  }
+  const title = $("title");
+  title.style.left = -title.offsetWidth / 2 + "px";
+  title.style.top = -title.offsetHeight / 2 + "px";
+}
+
+let t = 0;          // 0 = 첫 화면, 1 = 정렬 완료
+let direction = 0;  // 1 = 들어가는 중, -1 = 나오는 중
+let scrollPos = 0, shown = -1;
+let mouseX = 0, mouseY = 0, camX = 0, camY = 0;
+
+function enter() {
+  if (direction || t > 0) return;
+  direction = 1;
+  $("hint").classList.add("hidden");
+}
+function leave() {
+  if (direction || t < 1) return;
+  direction = -1;
+  scrollTo({ top: 0, behavior: "instant" });
+  document.body.classList.add("locked");
+  $("top").classList.add("hidden");
+  $("caption").classList.add("hidden");
+}
+function arrived() {
+  direction = 0;
+  const inside = t === 1;
+  document.body.classList.toggle("locked", !inside);
+  $("top").classList.toggle("hidden", !inside);
+  $("caption").classList.toggle("hidden", !inside);
+  $("hint").classList.toggle("hidden", inside);
+  $(inside ? "back" : "title").focus({ preventScroll: true });
+}
+
+function showCaption(i) {
+  if (i === shown) return;
+  shown = i;
+  const f = FILMS[i];
+  $("ko").innerHTML = `<h2>${f.ko}</h2><p>감독 ${f.dirKo}</p><p>${f.year}년</p>`;
+  $("en").innerHTML = `<h2>${f.en}</h2><p>Directed by ${f.dirEn}</p><p>${f.year}</p>`;
+  $("count").textContent = `${String(i + 1).padStart(2, "0")} / ${FILMS.length}`;
+}
+
+function draw(now) {
+  const travel = ease(t / .52) * TRAVEL;
+  const inside = ease((t - .5) / .4);
+
+  // 카메라: 마우스를 따라 시선이 틀어지고, 가만히 있어도 천천히 흔들려
+  const drift = calm ? 0 : 1 - inside * .7;
+  const x = camX + Math.sin(now / 3100) * .28 * drift;
+  const y = camY + Math.cos(now / 3900) * .22 * drift;
+  const power = mix(1, .45, inside);
+  $("world").style.transform =
+    `rotateX(${-y * 6 * power}deg) rotateY(${x * 9 * power}deg) translate3d(${-x * 90 * power}px,${-y * 60 * power}px,0)`;
+
+  const title = $("title");
+  title.style.transform = `translateZ(${Math.min(travel, 990)}px)`;
+  title.style.opacity = 1 - clamp((travel - 780) / 180);
+  title.style.visibility = travel > 960 ? "hidden" : "visible";
+
+  for (const { el, spot: [sx, sy, depth, tilt], i, ghost } of items) {
+    // 흩어진 자리
+    const spread = 1 - (ghost ? depth : depth + TRAVEL) / PERSPECTIVE;
+    let px = sx * W * spread, py = sy * H * spread;
+    let pz = Math.min(depth + travel, 1400);
+    let rz = tilt, ry = -sx * 40, scale = 1.45, alpha = 1, color = 0;
+
+    if (ghost) {
+      alpha = 1 - ease((t - .4) / .1);
+    } else {
+      // 정렬된 자리
+      const k = ease((t - .5 - .012 * i) / .2);
+      const d = i - scrollPos;
+      px = mix(px, d * posterW * 1.5, k);
+      py = mix(py, -H * .05, k);
+      pz = mix(pz, -d * GAP_Z, k);
+      rz = mix(rz, 0, k);
+      ry = mix(ry, clamp(d, -1, 1) * -16, k);
+      scale = mix(scale, 1, k);
+      color = ease((t - .82 - .01 * i) / .08);
+    }
+    alpha *= 1 - clamp((pz - 450) / 400);
+    el.style.visibility = alpha <= 0 ? "hidden" : "visible";
+    if (alpha <= 0) continue;
+    const light = clamp(1 + Math.min(pz, 0) / 5200, .3, 1) * mix(.72, 1, color);
+    el.style.opacity = alpha;
+    el.style.transform = `translate3d(${px}px,${py}px,${pz}px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${scale})`;
+    el.style.filter = `grayscale(${1 - color}) brightness(${light})`;
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, .05);
+  last = now;
+  if (direction) {
+    t = calm ? (direction > 0 ? 1 : 0) : clamp(t + direction * dt / DURATION);
+    if (t === 0 || t === 1) arrived();
+  }
+  const target = t === 1 ? clamp(scrollY / (H * .8), 0, FILMS.length - 1) : 0;
+  scrollPos = calm ? target : mix(scrollPos, target, 1 - Math.exp(-dt * 7));
+  camX = mix(camX, mouseX, 1 - Math.exp(-dt * 4));
+  camY = mix(camY, mouseY, 1 - Math.exp(-dt * 4));
+  if (t === 1) showCaption(Math.round(scrollPos));
+  draw(now);
+  requestAnimationFrame(frame);
+}
+
+$("title").addEventListener("click", enter);
+$("back").addEventListener("click", leave);
+addEventListener("resize", resize);
+addEventListener("pointermove", e => {
+  if (calm || e.pointerType === "touch") return;
+  mouseX = e.clientX / W * 2 - 1;
+  mouseY = e.clientY / H * 2 - 1;
+});
+addEventListener("keydown", e => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step || t < 1) return;
+  e.preventDefault();
+  const next = clamp(Math.round(scrollY / (H * .8)) + step, 0, FILMS.length - 1);
+  scrollTo({ top: next * H * .8, behavior: calm ? "instant" : "smooth" });
+});
+
+history.scrollRestoration = "manual";
+resize();
+document.fonts.ready.then(resize);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
